@@ -1,0 +1,13 @@
+import {readFile,mkdir,writeFile,rename} from 'node:fs/promises';
+import {relationPath,buildCatalog} from '../server/alignments.js';
+const offline=process.argv.includes('--offline');await mkdir('data/osm-cache',{recursive:true});
+async function cached(name,url){const file=`data/osm-cache/${name}.json`;try{return JSON.parse(await readFile(file));}catch{if(offline)return null;const r=await fetch(url,{headers:{'User-Agent':'DebrecenRadar/0.1 (route geometry preparation)'},signal:AbortSignal.timeout(30000)});if(!r.ok)throw new Error(`OSM HTTP ${r.status}`);const data=await r.json();await writeFile(file,JSON.stringify(data));return data;}}
+const hubs={csapo:'21.633,47.534,21.640,47.540',station:'21.626,47.520,21.630,47.524',segner:'21.611,47.527,21.615,47.531',doberdo:'21.608,47.555,21.612,47.559',university:'21.620,47.550,21.625,47.554',industry:'21.522,47.563,21.527,47.567',vinceller:'21.598,47.513,21.603,47.516',ice:'21.597,47.523,21.601,47.527',jozsa:'21.595,47.602,21.599,47.606'};
+const feed=JSON.parse(await readFile('data/feed.json')),wanted=new Set(feed.routes.map(r=>`${r.mode}:${r.name}`)),relations=new Map();
+for(const [name,bbox] of Object.entries(hubs))try{const data=await cached('hub-'+name,`https://api.openstreetmap.org/api/0.6/map.json?bbox=${bbox}`);for(const r of data?.elements||[])if(r.type==='relation'&&wanted.has(`${r.tags?.route}:${r.tags?.ref}`))relations.set(r.id,r);console.log(`Hub ${name}: ${relations.size} candidate relations`);}catch(e){console.warn(`${name}: ${e.message}`);}
+const paths=[],rejected=[];
+for(const [id,r] of relations)try{const data=await cached('route-'+id,`https://api.openstreetmap.org/api/0.6/relation/${id}/full.json`);const path=data&&relationPath(data,id);if(path)paths.push(path);else rejected.push({id,line:r.tags.ref,reason:'Missing or disconnected geometry'});if((paths.length+rejected.length)%12===0)console.log(`${paths.length} connected paths, ${rejected.length} rejected`);}catch(e){rejected.push({id,line:r.tags.ref,reason:e.message});}
+if(!paths.length)throw new Error('No usable paths; existing alignment bundle was left intact.');
+const catalog=buildCatalog(feed,paths);catalog.rejected=rejected;
+await mkdir('geometry',{recursive:true});await writeFile('geometry/osm-routes.json.tmp',JSON.stringify(catalog));await rename('geometry/osm-routes.json.tmp','geometry/osm-routes.json');
+const matchedLines=new Set(Object.keys(catalog.patterns).map(k=>k.split(':').slice(0,2).join(':')));console.log(JSON.stringify({...catalog.coverage,paths:catalog.paths.length,matchedLines:matchedLines.size,totalLines:wanted.size,rejected:rejected.length},null,2));

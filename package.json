@@ -1,0 +1,19 @@
+{
+  "name": "debrecen-radar-backend",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "backend"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w backend",
+    "start": "npm run start -w backend",
+    "test": "npm run test -w backend",
+    "feed:refresh": "npm run feed:refresh -w backend",
+    "feed:check": "npm run feed:check -w backend",
+    "geometry:refresh": "npm run geometry:refresh -w backend"
+  },
+  "devDependencies": {
+    "three": "^0.180.0"
+  }
+}

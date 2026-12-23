@@ -1,0 +1,9 @@
+# Mapped transit geometry
+
+`osm-routes.json` is a derived OpenStreetMap database, licensed under the Open Database License (ODbL) 1.0: https://opendatacommons.org/licenses/odbl/1-0/ . Attribution: © OpenStreetMap contributors, https://www.openstreetmap.org/copyright . This database's license is separate from application code. Relation IDs in `paths` identify each original route at `https://www.openstreetmap.org/relation/{id}`. Preserve the source/attribution/license metadata when redistributing it.
+
+The bundle is prepared from public OSM API relation geometry, then matched to the local GTFS by transit mode, exact line reference and ordered stop pattern. It is not an official DKV shapes feed. Connectivity and stop-order/proximity checks do not certify every operational route or temporary diversion. Unsupported variants use the app's labeled stop-to-stop fallback. The main API is used only during preparation; rider requests never query it.
+
+From the project root, run `npm run feed:refresh` and then `npm run geometry:refresh`. Hub extracts and full relations are cached under ignored `backend/data/osm-cache/`; remove individual cache files when intentionally refreshing their OSM contents. Use `npm run geometry:refresh -- --offline` to rebuild from cached inputs without requests. Restart the backend after replacing the bundle. A changed GTFS stop pattern stops matching automatically, preventing reuse of a path for an incompatible trip. The shipped bundle works without network access to the OSM API.
+
+The preparation script fetches bounded hub extracts and sequential full route relations. It rejects missing/disconnected ways and uses monotonic stop projections within 75 m. Its printed coverage is the authoritative output for the current feed; do not infer citywide completeness from the route count alone.

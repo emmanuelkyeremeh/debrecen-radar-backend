@@ -1,0 +1,20 @@
+{
+  "name": "@debrecen-radar/backend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch server/index.js",
+    "start": "node server/index.js",
+    "test": "node --test test/*.test.js",
+    "feed:refresh": "node scripts/refresh-feed.js",
+    "feed:check": "node scripts/check-live.js",
+    "geometry:refresh": "node scripts/refresh-alignments.js"
+  },
+  "dependencies": {
+    "csv-parse": "^7.0.3",
+    "dotenv": "^17.2.3",
+    "express": "^5.2.1",
+    "fflate": "^0.8.2",
+    "gtfs-realtime-bindings": "^1.1.1"
+  }
+}
