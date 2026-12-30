@@ -1,0 +1,25 @@
+[Unit]
+Description=Debrecen Radar API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=radar
+Group=radar
+WorkingDirectory=/opt/debrecen-radar/current
+EnvironmentFile=/etc/debrecen-radar/backend.env
+ExecStart=/usr/local/bin/node server/index.js
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/debrecen-radar
+UMask=0077
+LimitNOFILE=8192
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,30 @@
+{
+  "from": {
+    "id": "place:0:47.5452548:21.6405854",
+    "name": "Campus Hotel",
+    "address": "Kassai \u00fat 26, 4028 Debrecen",
+    "lat": 47.5452548,
+    "lon": 21.6405854
+  },
+  "to": {
+    "id": "osm:way/485160554",
+    "name": "Aldi",
+    "address": "Vincell\u00e9r utca, 5, 4031, Debrecen",
+    "lat": 47.514567400000004,
+    "lon": 21.601752349999998
+  },
+  "date": "2026-12-26",
+  "time": "15:16:11",
+  "constraints": {
+    "requiredLines": [
+      "1",
+      "2"
+    ],
+    "maxTransfers": 5,
+    "requiredModes": [
+      "tram"
+    ],
+    "maxTramRides": 6,
+    "minTramRides": 2
+  }
+}

@@ -1,0 +1,37 @@
+[
+  {
+    "id": "pair-after-return-view",
+    "goal": "Complete pair, display return without recomputing, change stay while viewing return, then cancel return.",
+    "turns": [
+      "December 30 at 16:00, Campus Hotel to F\u00f3rum and back after a twenty minute visit. Please propose both directions.",
+      "Show me the return route.",
+      "Actually make the visit forty minutes. I'm still talking about that same round trip.",
+      "Cancel the return; just keep the outbound journey, leaving at 17:00 instead."
+    ]
+  },
+  {
+    "id": "selected-route-grounding",
+    "goal": "Canonical main-station description and selected-map numeric facts match returned result.",
+    "turns": [
+      "Campus Hotel to the main train station in Debrecen on December 30 at 18:00. No trolleybuses.",
+      "Show the route with the least walking; tell me its walking distance and arrival time."
+    ]
+  },
+  {
+    "id": "independent-places-recovery",
+    "goal": "Resolve canonical city landmarks without unnecessary clarification; keep independent journeys and restrictions.",
+    "turns": [
+      "Campus Hotel to Kossuth t\u00e9r December 30 at 15:00, no trams. Name it my afternoon errand.",
+      "A separate evening visit: Malompark to the main university building in Debrecen on December 30 at 19:00. Trams are fine on this one.",
+      "Switch to the afternoon errand and change its time to 16:00; leave all its other settings alone."
+    ]
+  },
+  {
+    "id": "dual-time-bound",
+    "goal": "Keep both departure and arrival deadline, then clear only cancelled deadline.",
+    "turns": [
+      "December 30: Campus Hotel to F\u00f3rum, depart at 17:00 but arrive by 17:01. Do not change either time.",
+      "Drop that arrival deadline. Keep the 17:00 departure and same endpoints; show the ordinary routes."
+    ]
+  }
+]

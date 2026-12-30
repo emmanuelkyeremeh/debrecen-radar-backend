@@ -5,10 +5,19 @@
   "scripts": {
     "dev": "node --watch server/index.js",
     "start": "node server/index.js",
+    "metrics": "node scripts/watch-resources.js",
+    "profile:resources": "node scripts/profile-resources.js",
+    "benchmark:nvidia": "node scripts/benchmark-nvidia.js",
     "test": "node --test test/*.test.js",
     "feed:refresh": "node scripts/refresh-feed.js",
     "feed:check": "node scripts/check-live.js",
-    "geometry:refresh": "node scripts/refresh-alignments.js"
+    "geometry:refresh": "node scripts/refresh-alignments.js",
+    "places:refresh": "node scripts/refresh-places.js",
+    "places:embed": "node scripts/build-semantic.js",
+    "benchmark:routing": "node scripts/benchmark-routing.js",
+    "eval:agent": "node scripts/human50/run.mjs",
+    "test:human50": "node --test scripts/human50/oracle.test.mjs",
+    "eval:agent:report": "node scripts/human50/review.mjs"
   },
   "dependencies": {
     "csv-parse": "^7.0.3",
@@ -16,5 +25,8 @@
     "express": "^5.2.1",
     "fflate": "^0.8.2",
     "gtfs-realtime-bindings": "^1.1.1"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

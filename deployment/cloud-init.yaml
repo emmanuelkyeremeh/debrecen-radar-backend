@@ -1,0 +1,38 @@
+#cloud-config
+package_update: true
+packages:
+  - caddy
+  - xz-utils
+  - rsync
+  - ca-certificates
+  - python3
+write_files:
+  - path: /root/install-radar-node.py
+    permissions: '0700'
+    content: |
+      import urllib.request,hashlib,tarfile,pathlib
+      version='v24.24.0'
+      name=f'node-{version}-linux-arm64.tar.xz'
+      base=f'https://nodejs.org/dist/{version}/'
+      sums=urllib.request.urlopen(base+'SHASUMS256.txt').read().decode()
+      expected=next(line.split()[0] for line in sums.splitlines() if line.split()[-1]==name)
+      data=urllib.request.urlopen(base+name).read()
+      assert hashlib.sha256(data).hexdigest()==expected,'Node distribution checksum mismatch'
+      archive=pathlib.Path('/tmp')/name
+      archive.write_bytes(data)
+      with tarfile.open(archive) as tf:tf.extractall('/usr/local/lib',filter='data')
+      for exe in ['node','npm','npx']:
+        target=pathlib.Path('/usr/local/bin')/exe
+        if not target.exists():target.symlink_to(pathlib.Path('/usr/local/lib')/f'node-{version}-linux-arm64'/'bin'/exe)
+      archive.unlink()
+runcmd:
+  - [python3, /root/install-radar-node.py]
+  - [useradd, --system, --create-home, --home-dir, /var/lib/debrecen-radar, --shell, /usr/sbin/nologin, radar]
+  - [mkdir, -p, /opt/debrecen-radar/releases, /var/lib/debrecen-radar/private, /var/lib/debrecen-radar/data, /etc/debrecen-radar]
+  - [chown, -R, 'radar:radar', /var/lib/debrecen-radar]
+  - [chmod, '0700', /var/lib/debrecen-radar/private]
+  - [iptables, -I, INPUT, '4', -p, tcp, --dport, '80', -j, ACCEPT]
+  - [iptables, -I, INPUT, '4', -p, tcp, --dport, '443', -j, ACCEPT]
+  - [sh, -c, 'command -v netfilter-persistent >/dev/null && netfilter-persistent save || true']
+  - [systemctl, enable, --now, caddy]
+  - [sh, -c, 'node --version > /var/lib/debrecen-radar/bootstrap-ready']

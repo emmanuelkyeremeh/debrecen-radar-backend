@@ -1,5 +1,5 @@
-import {metresBetween} from '../../shared/route-geometry.js';
-import {alignStops} from '../../shared/path-geometry.js';
+import {metresBetween} from './geometry/route-geometry.js';
+import {alignStops} from './geometry/path-geometry.js';
 export const alignmentKey=(route,trip)=>`${route.mode}:${route.name}:${trip.stops.map(s=>s.stopId).join('|')}`;
 export function relationPath(data,id){
  const relation=data.elements.find(e=>e.type==='relation'&&e.id===id);if(!relation)return null;

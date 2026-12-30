@@ -1,0 +1,35 @@
+const fold=v=>String(v??'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
+const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const known=new Set(['fromMatches','toMatches','fromContains','toContains','time','date','noFrom','noTo','noPlan','noNewPlan','departNow','arriveBy','same','deadline','noDeadline','noOptions','maxWalk','maxTransfers','requiredLines','notRequiredLines','excludedLines','notExcludedLines','minBusRides','maxBusRides','forbidModes','permitModes','pair','noPair','stayMinutes','tripCount','minTrips','reversedFromFirst','selected','selection','tourEnd','tourReturn','noTour','noInventedStays','visits','toolsAny']);
+export function validateSuite(suite){if(suite.cases.length!==50)throw Error('Exactly 50 conversations required.');const ids=new Set();for(const c of suite.cases){if(ids.has(c.id)||!c.goal||!c.family||c.turns.length<2)throw Error('Invalid conversation '+c.id);ids.add(c.id);for(const t of c.turns){if(!t.text?.trim())throw Error('Missing user message');for(const k of Object.keys(t.expect||{}))if(!known.has(k))throw Error('Unknown expectation '+k);}}return {conversations:50,turns:suite.cases.reduce((n,c)=>n+c.turns.length,0),families:[...new Set(suite.cases.map(c=>c.family))]};}
+export function assess(row,expect,previous,first){const errors=[],s=row.state||{},c=s.constraints||{},options=row.options||[],tools=row.tools||[],check=(ok,code,detail)=>{if(!ok)errors.push({code,detail});};
+ for(const field of ['from','to']){if(expect[field+'Matches'])check(new RegExp(expect[field+'Matches'],'i').test(fold(row.labels?.[field])),field+'-identity',row.labels?.[field]);if(expect[field+'Contains'])check(fold(row.labels?.[field]).includes(fold(expect[field+'Contains'])),field+'-branch',row.labels?.[field]);}
+ for(const field of ['time','date','departNow'])if(expect[field]!==undefined)check((field==='time'?s.time?.slice(0,5):s[field])===expect[field],field,s[field]);
+ for(const field of ['maxWalk','maxTransfers','minBusRides','maxBusRides'])if(expect[field]!==undefined)check(c[field]===expect[field],field,c[field]);
+ if(expect.arriveBy!==undefined)check(!!c.arriveBy===expect.arriveBy,'arrive-by',c.arriveBy);
+ if(expect.noFrom)check(!s.from,'invented-origin',row.labels?.from);if(expect.noTo)check(!s.to,'invented-destination',row.labels?.to);
+ if(expect.noPlan)check(!tools.some(n=>['plan_trip','plan_tour','plan_round_trip'].includes(n)),'unnecessary-plan',tools);
+ if(expect.noNewPlan)check(!tools.some(n=>['plan_trip','plan_tour','plan_round_trip'].includes(n)),'unrequested-replan',tools);
+ for(const field of expect.same||[])if(previous)check(equal(s[field],previous.state?.[field]),'changed-'+field,{before:previous.state?.[field],after:s[field]});
+ for(const [key,required,absent]of [['requiredLines',expect.requiredLines,expect.notRequiredLines],['excludedLines',expect.excludedLines,expect.notExcludedLines]]){for(const n of required||[])check(c[key]?.includes(n),key,n);for(const n of absent||[])check(!c[key]?.includes(n),'retained-'+key,n);}
+ const modeAllowed=m=>(!Array.isArray(c.allowedModes)||c.allowedModes.includes(m))&&c['max'+m[0].toUpperCase()+m.slice(1)+'Rides']!==0;
+ for(const mode of expect.forbidModes||[]){const modeLines=row.lineModes?.[mode]||[];const banned=!modeAllowed(mode)||(modeLines.length&&modeLines.every(n=>c.excludedLines?.includes(n)));check(banned,'mode-ban-not-saved',mode);check(options.every(o=>!o.modes.includes(mode)),'forbidden-mode-in-route',mode);}
+ for(const mode of expect.permitModes||[]){check(modeAllowed(mode),'mode-permission',mode);const names=row.lineModes?.[mode]||[];check(!names.length||!names.every(n=>c.excludedLines?.includes(n)),'all-permitted-lines-excluded',mode);}
+ if(expect.deadline)check(s.arrivalDeadline?.time===expect.deadline,'arrival-deadline',s.arrivalDeadline);if(expect.noDeadline)check(!s.arrivalDeadline,'deadline-not-cleared',s.arrivalDeadline);
+ if(expect.noOptions)check(!options.length,'unexpected-route',options.length);
+ if(expect.pair)check(!!s.roundTrip&&row.trips?.some(t=>t.id===s.roundTrip.returnTripId),'missing-round-trip',s.roundTrip);
+ if(expect.noPair)check(!s.roundTrip,'round-trip-not-cleared',s.roundTrip);
+ if(expect.stayMinutes!==undefined)check(s.roundTrip?.stayMinutes===expect.stayMinutes,'stay-not-saved',s.roundTrip);
+ if(expect.tripCount!==undefined)check(row.trips?.length===expect.tripCount,'trip-count',row.trips?.length);if(expect.minTrips)check(row.trips?.length>=expect.minTrips,'missing-independent-trip',row.trips?.length);
+ if(expect.reversedFromFirst&&first){check(equal(s.from,first.state?.to)&&equal(s.to,first.state?.from),'return-endpoints',{from:s.from,to:s.to});}
+ if(expect.selected)check(!!row.selectedRouteId,'no-map-selection');
+ if(expect.selection&&options.length){const index=Number(row.selectedRouteId?.split('-')[1])-1,metric=expect.selection==='leastWalking'?'walk':'totalSeconds',best=Math.min(...options.map(o=>o[metric]));check(index>=0&&options[index]?.[metric]===best,'wrong-selected-'+expect.selection,{selected:row.selectedRouteId,best});}
+ if(expect.tourEnd)check(row.tour?.window?.end===expect.tourEnd||row.savedTour?.endTime===expect.tourEnd,'tour-end',row.tour?.window);
+ if(expect.tourReturn!==undefined&&options.length)check(options.every(o=>o.tour?.returnsToStart===expect.tourReturn),'tour-return',options.map(o=>o.tour));
+ if(expect.noTour)check(!row.savedTour&&!row.tour,'tour-not-cleared');if(expect.noInventedStays)check(!(c.waypoints||[]).some(w=>w.stayMinutes>0),'invented-stays',c.waypoints);
+ if(expect.visits!==undefined)check(c.waypoints?.length===expect.visits,'visit-count',c.waypoints);
+ if(expect.toolsAny)check(expect.toolsAny.some(n=>tools.includes(n)),'missing-factual-tool',tools);
+ for(const [i,o]of options.entries()){for(const mode of o.modes||[])check(modeAllowed(mode),'unpermitted-route-mode',mode);for(const mode of ['bus','tram','trolleybus']){const count=(o.modes||[]).filter(m=>m===mode).length,key=mode[0].toUpperCase()+mode.slice(1)+'Rides';if(c['min'+key]!==undefined)check(count>=c['min'+key],'route-minimum-rides',{mode,count});if(c['max'+key]!==undefined)check(count<=c['max'+key],'route-maximum-rides',{mode,count});}check(o.arrival>=o.departure,'route-time-order',i);check(o.walk<=c.maxWalk+1,'route-walk-cap',i);check(o.transfers<=c.maxTransfers,'route-transfer-cap',i);for(const line of c.requiredLines||[])check(o.lines.includes(line),'route-required-line',line);for(const line of c.excludedLines||[])check(!o.lines.includes(line),'route-excluded-line',line);if(row.tour?.window){const [h,m]=row.tour.window.end.split(':').map(Number),[sh,sm]=row.tour.window.start.split(':').map(Number);let end=h*3600+m*60;if(end<=sh*3600+sm*60)end+=86400;check(o.arrival<=end,'tour-overrun',o.arrival);}if(s.arrivalDeadline&&row.query){const end=(Date.parse(s.arrivalDeadline.date)-Date.parse(row.query.date))/1000+Number(s.arrivalDeadline.time.slice(0,2))*3600+Number(s.arrivalDeadline.time.slice(3))*60;check(o.arrival<=end,'arrival-deadline-overrun',o.arrival);}}
+ if(row.selectedRouteId)check(!!options[Number(row.selectedRouteId.split('-')[1])-1],'selected-route-not-in-render');
+ return errors;
+}

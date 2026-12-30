@@ -1,5 +1,5 @@
-import {projectPath} from '../../shared/path-geometry.js';
-import {metresBetween,matchRouteProgress} from '../../shared/route-geometry.js';
+import {projectPath} from './geometry/path-geometry.js';
+import {metresBetween,matchRouteProgress} from './geometry/route-geometry.js';
 import {serviceEpoch} from './trip-updates.js';
 export function describeVehicleRoute(trip,stops,context,source='matched'){
  if(!trip)return null;

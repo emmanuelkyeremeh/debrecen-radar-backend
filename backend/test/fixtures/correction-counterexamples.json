@@ -1,0 +1,70 @@
+[
+  {
+    "id": "explicit-departure-after-deadline",
+    "category": "mixed-follow-up",
+    "family": "clock-role-counterexample",
+    "type": "MFT",
+    "split": "development",
+    "turns": [
+      {
+        "text": "From Campus Hotel to Forum, arrive by 16:30 on 2026-12-28",
+        "expect": {
+          "ready": true,
+          "fromId": "place:0:47.5452548:21.6405854",
+          "toId": "osm:way/135802973",
+          "time": "16:30",
+          "constraints": {
+            "arriveBy": true
+          }
+        }
+      },
+      {
+        "text": "Actually leave at 17:00 instead; keep the same places",
+        "expect": {
+          "ready": true,
+          "fromId": "place:0:47.5452548:21.6405854",
+          "toId": "osm:way/135802973",
+          "time": "17:00",
+          "constraints": {
+            "arriveBy": false
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "actual-ban-after-withdrawal",
+    "category": "cancellation",
+    "family": "line-role-counterexample",
+    "type": "MFT",
+    "split": "development",
+    "turns": [
+      {
+        "text": "From Campus Hotel to Forum, ride both trams",
+        "expect": {
+          "ready": true,
+          "fromId": "place:0:47.5452548:21.6405854",
+          "toId": "osm:way/135802973",
+          "requiredLines": [
+            "1",
+            "2"
+          ]
+        }
+      },
+      {
+        "text": "I don't need line 1 anymore, and do not use line 1. Keep line 2 required",
+        "expect": {
+          "ready": true,
+          "fromId": "place:0:47.5452548:21.6405854",
+          "toId": "osm:way/135802973",
+          "requiredLines": [
+            "2"
+          ],
+          "excludedLines": [
+            "1"
+          ]
+        }
+      }
+    ]
+  }
+]

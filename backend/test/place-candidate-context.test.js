@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {candidateAreaContext} from '../server/place-candidate-context.js';
+const stops=new Map([['A',{lat:47.5,lon:21.6}]]),choices=[{id:'stop:A',label:'Area',kind:'stop',aliasMatch:true,value:'A'},{id:'one',label:'Area I',kind:'mall',value:{lat:47.5005,lon:21.6005}},{id:'two',label:'Area II',kind:'mall',value:{lat:47.5006,lon:21.6006}}];
+test('a co-located venue cluster can expose its canonical area anchor for broad starting points',()=>{const r=candidateAreaContext(choices,stops);assert.equal(r.anchorId,'stop:A');assert.ok(r.radiusMeters<100);});
+test('an exact venue identity is never replaced with an area anchor',()=>{assert.equal(candidateAreaContext(choices,stops,{exactVenue:true}),null);});
+test('distant branches and fuzzy stops cannot become an unverified common area',()=>{assert.equal(candidateAreaContext([...choices,{id:'far',value:{lat:47.6,lon:21.6}}],stops),null);assert.equal(candidateAreaContext(choices.map(c=>({...c,aliasMatch:false})),stops),null);});

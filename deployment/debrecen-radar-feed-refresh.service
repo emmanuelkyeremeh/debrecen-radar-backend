@@ -1,0 +1,17 @@
+[Unit]
+Description=Refresh Radar published timetable atomically
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=radar
+Group=radar
+WorkingDirectory=/opt/debrecen-radar/current
+ExecStart=/usr/local/bin/node scripts/refresh-feed.js
+ExecStartPost=+/bin/systemctl restart debrecen-radar.service
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/debrecen-radar

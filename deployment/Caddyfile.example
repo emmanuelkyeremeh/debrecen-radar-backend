@@ -1,0 +1,12 @@
+YOUR_ORACLE_API_HOST {
+    encode zstd gzip
+    @internal path /internal/*
+    respond @internal 404
+    reverse_proxy 127.0.0.1:3001 {
+        flush_interval -1
+        transport http {
+            response_header_timeout 180s
+            read_timeout 300s
+        }
+    }
+}

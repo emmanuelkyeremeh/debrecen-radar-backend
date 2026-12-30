@@ -1,0 +1,10 @@
+[Unit]
+Description=Refresh Radar timetable daily
+
+[Timer]
+OnCalendar=*-*-* 02:10:00 UTC
+RandomizedDelaySec=600
+Persistent=true
+
+[Install]
+WantedBy=timers.target

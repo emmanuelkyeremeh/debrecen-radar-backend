@@ -1,4 +1,4 @@
-import {metresBetween,bearingBetween,matchRouteProgress,constrainHeading} from '../../shared/route-geometry.js';
+import {metresBetween,bearingBetween,matchRouteProgress,constrainHeading} from './geometry/route-geometry.js';
 export {metresBetween,bearingBetween};
 export function tripDirection(position,trip,stops,context={}){
  const calls=(trip?.stops||[]).map(s=>({...stops.get(s.stopId),id:s.stopId,sequence:s.sequence})).filter(s=>Number.isFinite(s.lat)&&Number.isFinite(s.lon));if(calls.length<2)return null;

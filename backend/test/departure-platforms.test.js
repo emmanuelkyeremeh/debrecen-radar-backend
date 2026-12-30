@@ -1,0 +1,6 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {departurePlatforms} from '../server/departure-platforms.js';
+const stop={id:'bus',name:'Debrecen, Central',lat:47.5,lon:21.6},tram={id:'tram',name:'Debrecen, Central. villamos',lat:47.5005,lon:21.6};
+const feed={stops:[stop,tram,{...tram,id:'far',lat:47.6},{...tram,id:'other',name:'Debrecen, Other. villamos'}],routes:[{id:'one',name:'1'}],trips:[{routeId:'one',stops:[{stopId:'tram',pickup:true},{stopId:'far',pickup:true},{stopId:'other',pickup:true}]}]};
+test('line departures resolve a nearby same-named tram platform without another model search',()=>{const r=departurePlatforms(feed,stop,'1');assert.equal(r.expanded,true);assert.deepEqual(r.stops.map(s=>s.id),['tram']);});
+test('a line already serving the selected platform does not broaden to related platforms',()=>{const r=departurePlatforms({...feed,trips:[...feed.trips,{routeId:'one',stops:[{stopId:'bus',pickup:true}]}]},stop,'1');assert.equal(r.expanded,false);assert.deepEqual(r.stops.map(s=>s.id),['bus']);});
+test('unknown lines and unfiltered stop requests do not guess an unrelated boarding location',()=>{for(const line of [undefined,'99']){const r=departurePlatforms(feed,stop,line);assert.equal(r.expanded,false);assert.deepEqual(r.stops.map(s=>s.id),['bus']);}});

@@ -1,4 +1,4 @@
-import {constrainHeading} from '../../shared/route-geometry.js';
+import {constrainHeading} from './geometry/route-geometry.js';
 import {describeVehicleRoute} from './vehicle-route.js';
 import {tripDirection,createDirectionTracker} from './direction.js';
 import bindings from 'gtfs-realtime-bindings';

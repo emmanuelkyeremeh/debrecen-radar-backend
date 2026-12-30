@@ -1,0 +1,8 @@
+import test from'node:test';import assert from'node:assert/strict';import{assess,validateSuite}from'./oracle.mjs';
+const row={state:{from:'A',to:'B',time:'18:00',date:'2026-12-30',constraints:{maxWalk:500,maxTransfers:2,allowedModes:['bus','tram'],requiredLines:['1']}},labels:{from:'Campus Hotel',to:'Fórum'},options:[{departure:65000,arrival:66000,walk:400,transfers:1,lines:['1'],modes:['tram'],totalSeconds:1000}],tools:['plan_trip'],selectedRouteId:'option-1'};
+test('hard constraints are checked against real route modes and saved state',()=>{assert.equal(assess(row,{maxWalk:500,requiredLines:['1'],forbidModes:['trolleybus']}).length,0);assert.ok(assess(row,{forbidModes:['tram']}).some(e=>e.code==='forbidden-mode-in-route'));});
+test('a fluent response cannot mask an invented origin or a dropped deadline',()=>{assert.ok(assess(row,{noFrom:true}).length);assert.ok(assess(row,{deadline:'18:01'}).length);});
+test('map selection is checked against the actual candidate metric',()=>{const r={...row,options:[...row.options,{...row.options[0],walk:100}]};assert.ok(assess(r,{selection:'leastWalking'}).length);assert.equal(assess({...r,selectedRouteId:'option-2'},{selection:'leastWalking'}).length,0);});
+test('changed unrelated endpoints and unknown expectations cannot pass silently',()=>{assert.ok(assess(row,{same:['from']},{state:{...row.state,from:'C'}}).length);assert.throws(()=>validateSuite({cases:[{id:'one',family:'a',goal:'g',turns:[{text:'hi',expect:{madeUp:true}},{text:'bye'}]}]}));});
+
+test('an empty permitted-mode list is no permission, not all modes',()=>{const r={...row,state:{...row.state,constraints:{...row.state.constraints,allowedModes:[]}},options:[]};assert.ok(assess(r,{permitModes:['bus']}).some(e=>e.code==='mode-permission'));});
