@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node --watch server/index.js",
-    "start": "node server/index.js",
+    "dev": "node --max-old-space-size=256 --watch server/index.js",
+    "start": "node --max-old-space-size=256 server/index.js",
     "metrics": "node scripts/watch-resources.js",
     "profile:resources": "node scripts/profile-resources.js",
     "benchmark:nvidia": "node scripts/benchmark-nvidia.js",

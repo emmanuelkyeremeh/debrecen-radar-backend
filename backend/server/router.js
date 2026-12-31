@@ -9,7 +9,7 @@ export const distance = (a,b) => { const rad = Math.PI/180; const x=(b.lon-a.lon
 const walkSeconds = meters => Math.ceil(meters * 1.3 / 1.25); // detour allowance, still approximate
 const dateOffset = (date, offset) => new Date(Date.parse(date+'T12:00:00Z')+offset*86400000).toISOString().slice(0,10);
 export function createRouter(feed,{clock=()=>performance.now()}={}) {
-  const tripGeometries=new Map(feed.trips.filter(t=>t.geometry).map(t=>[t.id,t]));
+  const tripGeometries=new Map();for(const t of feed.trips)if(t.geometry)tripGeometries.set(t.id,t.geometry);
   const stops = new Map(feed.stops.map(s=>[s.id,s]));
   const routes = new Map(feed.routes.map(r=>[r.id,r]));
   const neighbors = new Map(feed.stops.map(s=>[s.id,feed.stops.filter(t=>t.id!==s.id && distance(s,t)<=250).map(t=>({stop:t,meters:Math.ceil(distance(s,t)*1.3)}))]));
@@ -117,9 +117,8 @@ export function createRouter(feed,{clock=()=>performance.now()}={}) {
             if(call.arrival<=b.departure||i<=b.index)continue;
             const leg={type:'ride',tripId:trip.id,route,headsign:trip.headsign,from:b.stop,to:stop,departure:b.departure,arrival:call.arrival,realtime:!!(b.realtime||call.realtime),scheduledDeparture:b.scheduledDeparture,scheduledArrival:call.scheduledArrival??call.arrival,_trip:trip,fromIndex:b.index,toIndex:i};
             let stage=b.label.stage||0;
-            const crossed=c.waypoints.length?trip.stops.slice(b.index+1,i+1):[];
             let blocked=false;
-            for(const passed of crossed){if(visit(passed.stopId,stage)){const stay=c.waypoints[stage].stayMinutes;if((stay||c.waypoints[stage].point)&&passed.stopId!==call.stopId){blocked=true;break;}stage++;}}
+            for(let passedIndex=b.index+1;c.waypoints.length&&passedIndex<=i;passedIndex++){const passed=trip.stops[passedIndex];if(visit(passed.stopId,stage)){const stay=c.waypoints[stage].stayMinutes;if((stay||c.waypoints[stage].point)&&passed.stopId!==call.stopId){blocked=true;break;}stage++;}}
             if(blocked)continue;
             const visitDetails=visitLegs(stop,stage>(b.label.stage||0)?c.waypoints[stage-1]:null,call.arrival);
             if(visitDetails.walk/2>c.maxWalkLeg)continue;const legs=[...b.label.legs,leg,...visitDetails.legs];
@@ -143,8 +142,9 @@ export function createRouter(feed,{clock=()=>performance.now()}={}) {
         }
       }
       // A single approximate footpath between each pair of rides; never chain footpaths.
-      const arrivals=[...current].flatMap(([id,labels])=>labels.map(label=>({id,label})));
-      for(const {id,label} of arrivals) for(const n of neighbors.get(id)||[]) {
+      // Snapshot label arrays before adding walks; never chain footpaths.
+      const arrivals=[...current];
+      for(const [id,labels] of arrivals) for(const label of labels) for(const n of neighbors.get(id)||[]) {
         if(n.meters>c.maxWalkLeg)continue;
         const duration=Math.ceil(n.meters/1.25);
         let stage=label.stage||0;const at=label.at+duration;const legs=[...label.legs,{type:'walk',from:stops.get(id),to:n.stop,departure:label.at,arrival:at,meters:n.meters,approximate:true}];let details={legs:[],elapsed:0,walk:0};if(visit(n.stop.id,stage)){details=visitLegs(n.stop,c.waypoints[stage],at);stage++;}if(details.walk/2>c.maxWalkLeg)continue;legs.push(...details.legs);add(current,n.stop.id,{...label,stage,at:at+details.elapsed,walk:label.walk+n.meters+details.walk,legs});
@@ -180,7 +180,7 @@ export function createRouter(feed,{clock=()=>performance.now()}={}) {
     // Soft walking uses a time-distance trade-off in rankJourneys. A hard
     // leastWalking objective remains lexicographic; do not make a preference
     // choose hours of detour to save a few metres.
-    return {realtime:{appliedTrips:effective.appliedTrips,canceledTrips:effective.canceledTrips,headerTimestamp:effective.headerTimestamp},computedAt:new Date(now*1000).toISOString(),objective:c.objective,arriveBy:c.arriveBy,searchLimited,options:results.slice(0,6).map(option=>({...option,legs:option.legs.map(leg=>{if(leg.type!=='ride'||!leg._trip)return leg;const {_trip,...publicLeg}=leg;leg={...publicLeg,calls:_trip.stops.slice(leg.fromIndex,leg.toIndex+1).map(s=>({name:stops.get(s.stopId)?.name||s.stopId,arrival:s.arrival,departure:s.departure,realtime:!!s.realtime,scheduledArrival:s.scheduledArrival??s.arrival})),coordinates:_trip.stops.slice(leg.fromIndex,leg.toIndex+1).map(s=>stops.get(s.stopId)).filter(Boolean).map(s=>[s.lon,s.lat])};const geometry=tripGeometries.get(leg.tripId)?.geometry;return geometry?{...leg,geometrySource:'OpenStreetMap',approximate:false,coordinates:slicePath(geometry.coordinates,geometry.stopProgress[leg.fromIndex],geometry.stopProgress[leg.toIndex])}:{...leg,approximate:true};})})),diagnostics:results.length?null:diagnoseNoTrip({q,c,stops:feed.stops,trips:effective.trips,routes,distance}),baselineArrival:fastest??null,date:q.date,meta:feed.meta,reason:results.length?null:!dayTrips(q.date).length?'No scheduled service is available for this date. Refresh the timetable or choose a covered date.':searchLimited?'The search reached its limit before finding a matching journey. Try a shorter time budget or fewer requirements.':'No matching journey found for this time and these requirements. Check another service day or relax a requirement.',limits:{horizonHours:4,walking:'Approximate straight-line links with a 30% distance allowance. Paths and crossings are not verified.',geometry:'Mapped road/track paths where a trip variant matches; labeled stop-to-stop fallback elsewhere.',search:'Bounded alternatives search; results are feasible scheduled journeys, not an exhaustive list.'}};
+    return {realtime:{appliedTrips:effective.appliedTrips,canceledTrips:effective.canceledTrips,headerTimestamp:effective.headerTimestamp},computedAt:new Date(now*1000).toISOString(),objective:c.objective,arriveBy:c.arriveBy,searchLimited,options:results.slice(0,6).map(option=>({...option,legs:option.legs.map(leg=>{if(leg.type!=='ride'||!leg._trip)return leg;const {_trip,...publicLeg}=leg;leg={...publicLeg,calls:_trip.stops.slice(leg.fromIndex,leg.toIndex+1).map(s=>({name:stops.get(s.stopId)?.name||s.stopId,arrival:s.arrival,departure:s.departure,realtime:!!s.realtime,scheduledArrival:s.scheduledArrival??s.arrival})),coordinates:_trip.stops.slice(leg.fromIndex,leg.toIndex+1).map(s=>stops.get(s.stopId)).filter(Boolean).map(s=>[s.lon,s.lat])};const geometry=tripGeometries.get(leg.tripId);return geometry?{...leg,geometrySource:'OpenStreetMap',approximate:false,coordinates:slicePath(geometry.coordinates,geometry.stopProgress[leg.fromIndex],geometry.stopProgress[leg.toIndex])}:{...leg,approximate:true};})})),diagnostics:results.length?null:diagnoseNoTrip({q,c,stops:feed.stops,trips:effective.trips,routes,distance}),baselineArrival:fastest??null,date:q.date,meta:feed.meta,reason:results.length?null:!dayTrips(q.date).length?'No scheduled service is available for this date. Refresh the timetable or choose a covered date.':searchLimited?'The search reached its limit before finding a matching journey. Try a shorter time budget or fewer requirements.':'No matching journey found for this time and these requirements. Check another service day or relax a requirement.',limits:{horizonHours:4,walking:'Approximate straight-line links with a 30% distance allowance. Paths and crossings are not verified.',geometry:'Mapped road/track paths where a trip variant matches; labeled stop-to-stop fallback elsewhere.',search:'Bounded alternatives search; results are feasible scheduled journeys, not an exhaustive list.'}};
   }};
   planner.serviceOptions=query=>{
     validate(query);const started=performance.now(),alternatives=[];let checked=0,incomplete=false;

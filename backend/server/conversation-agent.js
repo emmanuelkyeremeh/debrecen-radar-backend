@@ -1,3 +1,4 @@
+import {createRecordCache} from './record-cache.js';
 import {candidateAreaContext,createPlaceResolutionGuard,unresolvedPlaceReply} from './place-candidate-context.js';
 import {groundedDeparturesReply} from './departure-presentation.js';
 import {departurePlatforms} from './departure-platforms.js';
@@ -56,13 +57,13 @@ function constraintsPatch(input,previous,feed){
 
 export function createConversationAgent({feed,router,searchPlaces,live,tripUpdates=async()=>null,request,directory,now=Date.now,maxCalls=10}={}){
  if(directory)mkdirSync(directory,{recursive:true});
- const records=new Map(),busy=new Set(),tourPlanner=createTourPlanner({feed,router});
+ const records=createRecordCache({persistent:!!directory}),busy=new Set(),tourPlanner=createTourPlanner({feed,router});
  const stopMap=new Map(feed.stops.map(s=>[s.id,s]));
  const validEndpoint=value=>{if(typeof value==='string'&&stopMap.has(value))return value;if(value&&typeof value==='object'&&Number.isFinite(value.lat)&&Number.isFinite(value.lon)&&value.lat>=47.3&&value.lat<=47.8&&value.lon>=21.3&&value.lon<=22)return {lat:value.lat,lon:value.lon,name:String(value.name||'User map pin').slice(0,120),...(typeof value.id==='string'?{id:value.id}:{})};throw Error('Choose a factual Debrecen stop or a map pin.');};
  const label=value=>typeof value==='string'?stopMap.get(value)?.name:value?.name;
  function publicTrip(t){return {id:t.id,name:t.name,from:t.from?{value:t.from,name:label(t.from)}:null,to:t.to?{value:t.to,name:label(t.to)}:null,departure:t.departure,departureConfirmed:t.departureConfirmed!==false,constraints:t.constraints,userEditedFields:t.explicit,defaultsAreNotUserRequirements:true,tour:t.tour||null,pendingAlternatives:t.pendingAlternatives||[],roundTrip:t.roundTrip||null,arrivalDeadline:t.arrivalDeadline||null,pairedOutboundTripId:t.pairedOutboundTripId||null,selectedRouteId:t.selectedRouteId||null,lastPlan:t.lastPlan};}
  function queryFor(t){if(!t.from||!t.to)return null;if(t.departure.mode==='unspecified'||t.departureConfirmed===false){if(t.arrivalDeadline)return {from:t.from,to:t.to,date:t.arrivalDeadline.date,time:t.arrivalDeadline.time,constraints:{...t.constraints,arriveBy:true}};return null;}const clock=budapestClock(now());return {from:t.from,to:t.to,...(t.departure.mode==='now'?clock:{date:t.departure.date||clock.date,time:t.departure.time}),constraints:t.constraints};}
- function load(key){if(records.has(key))return records.get(key);let value;if(directory)try{value=JSON.parse(readFileSync(join(directory,key+'.json'),'utf8'));}catch(e){if(e.code!=='ENOENT')throw Error('Saved conversation could not be read. Start a new chat.');}if(!value){const t=newTrip();value={trips:[t],active:t.id,turns:[],candidates:{}};}if(records.size>=100)records.delete(records.keys().next().value);records.set(key,value);return value;}
+ function load(key){if(records.has(key))return records.get(key);let value;if(directory)try{value=JSON.parse(readFileSync(join(directory,key+'.json'),'utf8'));}catch(e){if(e.code!=='ENOENT')throw Error('Saved conversation could not be read. Start a new chat.');}if(!value){const t=newTrip();value={trips:[t],active:t.id,turns:[],candidates:{}};}records.set(key,value);return value;}
  function save(key,value){if(directory){const path=join(directory,key+'.json');writeFileSync(path+'.tmp',JSON.stringify(value),{mode:0o600});renameSync(path+'.tmp',path);}records.set(key,value);}
   async function selectSavedRoute(record,t,routeId){
   const stored=t.lastRender,index=Number(/^option-([1-9]\d*)$/.exec(routeId||'')?.[1])-1;if(!stored?.result?.options?.[index])throw Error('Choose a route from the latest verified plan.');
