@@ -1,6 +1,6 @@
 # Manual Render Free deployment
 
-Connect this private GitHub repository and select branch `deploy/vercel-oracle-20261230`.
+Connect this private GitHub repository and select branch `main`.
 
 | Setting | Value |
 | --- | --- |
