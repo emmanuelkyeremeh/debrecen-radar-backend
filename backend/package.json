@@ -17,7 +17,8 @@
     "benchmark:routing": "node scripts/benchmark-routing.js",
     "eval:agent": "node scripts/human50/run.mjs",
     "test:human50": "node --test scripts/human50/oracle.test.mjs",
-    "eval:agent:report": "node scripts/human50/review.mjs"
+    "eval:agent:report": "node scripts/human50/review.mjs",
+    "benchmark:search": "node --max-old-space-size=256 scripts/benchmark-search.js"
   },
   "dependencies": {
     "csv-parse": "^7.0.3",
