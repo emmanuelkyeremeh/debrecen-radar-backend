@@ -74,6 +74,7 @@ app.post('/api/interpret',async(req,res,next)=>{let reservation;const usage={cal
  res.set('Cache-Control','no-store');res.json({...result,...(allowance?{quota:allowance}:{})});
  }catch(e){reservation?.finish(false);if(e.quota)res.set('Retry-After',String(Math.max(1,Math.ceil((Date.parse(e.quota.resetAt)-Date.now())/1000))));next(e);}});
 app.use('/api',(req,res)=>res.status(404).json({error:'Unknown API endpoint.'}));
+app.get('/',(_req,res)=>res.json({ok:true,service:'Debrecen Radar API',health:'/health'}));
 app.get('/health',(_req,res)=>res.json({ok:true}));
 app.use((err,req,res,next)=>{console.error(err.message);if(err.retryAt)res.set('Retry-After',String(Math.max(1,Math.ceil((err.retryAt-Date.now())/1000))));res.status(err.status||400).json({...(err.quota?{quota:err.quota}:{}),error:err.type==='entity.parse.failed'?'Invalid JSON request.':err.message||'Request failed.'});});
 const port=process.env.PORT||3001;app.listen(port,process.env.HOST||'127.0.0.1',()=>console.log(`Debrecen Radar API: http://127.0.0.1:${port} · ${feed.stops.length} stops · ${feed.meta.demo?'DEMO':'DKV timetable'}`));
